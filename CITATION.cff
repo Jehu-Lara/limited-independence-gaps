@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper."
+title: "Exact correlation gaps under limited independence: Lean files and checks"
+version: "1.4"
+date-released: "2026-12-25"
+license: Apache-2.0
+authors:
+  - name: "Reperta Laboratory"
+  - family-names: "Lara"
+    given-names: "Jehu"

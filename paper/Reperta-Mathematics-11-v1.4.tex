@@ -1,0 +1,452 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{xcolor}
+\hypersetup{pdftitle={Exact correlation gaps under limited independence},pdfauthor={Reperta Laboratory, Jehu Lara}}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{question}{Question}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Pro}{\mathbb P}
+\newcommand{\A}{\mathcal A}
+\newcommand{\B}{\mathcal B}
+\newcommand{\U}{\mathcal U}
+\newcommand{\one}{\mathbf 1}
+\title{Exact correlation gaps\\ under limited independence}
+\author{Reperta Laboratory \and Jehu Lara}
+\date{25 December 2026\\[2pt]{\small Version 1.4}}
+\begin{document}
+\maketitle
+\begin{abstract}
+The $t$-wise independent correlation gap of a set function compares its largest expected value over all joint laws with given marginals to its largest expected value over the $t$-wise independent laws with those marginals. Let $G_t(n)$ be the largest gap over nonnegative monotone submodular functions on $n$ elements. For $t=2$ exact values are known only for $n\le 5$, the last one from a companion manuscript. For odd $t$ we prove that $G_t(n)=1/(1-b_t(n))$ with $b_t(n)=\sum_{j=0}^{t}(-1)^j\binom nj n^{-j}$, whenever $b_t(n)\ge(1-\frac1{n-1})^{n-1}$. This covers all $n>t$ with $n^2\le\frac4{27}(t+1)!$. For instance $G_3(4)=16/11$, $G_3(5)=25/17$, and $G_5(n)$ is determined for $6\le n\le19$. We also find $G_{n-1}(n)$ for every $n\ge3$. In all these cases $\min(|S|,1)$ is an extremal function. The proofs of these formulas are short and use no computer search. They first reduce the problem to laws supported on antichains. For such a law, full independence already loses at most the claimed factor unless the law selects single elements only, and then there is an explicit $t$-wise independent replacement. For $t=3$ the formula fails for every $n\ge12$. The first theorem, and the second for $n\ge4$, are formalized in Lean~4.
+\end{abstract}
+
+\noindent{\small\textbf{MSC 2020:} 90C27, 60E15, 68V20.\quad \textbf{Keywords:} correlation gap; limited independence; monotone submodular functions; Bonferroni inequalities; formal verification.}
+
+\medskip
+\noindent\fbox{\parbox{0.965\textwidth}{\small\textbf{How this was written and checked.} The statements, proofs, programs and text were produced by an AI system (Claude, Anthropic) under the direction of the second author. Another AI system (GPT-6.3 Astra, OpenAI) read the proofs in two earlier versions and found no false theorem. The errors of detail that it found are corrected here, and it has not seen the last corrections. \textbf{No person has checked the proofs line by line.} Theorem~\ref{main}, Theorem~\ref{top} for $n\ge4$ and Proposition~\ref{general} are formalized in Lean. Propositions~\ref{range} and~\ref{fail} are not. The numerical statements of Section~\ref{open} are not proved. None of this replaces a review by an expert.}}
+
+\section{Introduction}
+
+Let $N=\{1,\dots,n\}$. We call $f:2^N\to\R_{\ge0}$ \emph{admissible} if it is monotone and submodular, that is, $f(S)\le f(T)$ for $S\subseteq T$, and $f(S\cup T)+f(S\cap T)\le f(S)+f(T)$ for all $S,T$. For a law $P$ on $2^N$ write $\E_Pf=\sum_SP(S)f(S)$, and call $p_i=P(i\in S)$ its marginals. Let $t\ge1$ be an integer. The law is \emph{$t$-wise independent} if $P(V\subseteq S)=\prod_{i\in V}p_i$ for all $V\subseteq N$ with $|V|\le t$. For $x\in[0,1]^N$ put
+\begin{align*}
+ f^{+}(x)&=\max\{\E_Pf:\ P\text{ has marginals }x\},\\
+ f^{(t)}(x)&=\max\{\E_Pf:\ P\text{ is $t$-wise independent with marginals }x\}.
+\end{align*}
+The maxima exist by compactness, since the product law belongs to both sets. Let $G_t(n)$ be the supremum of $f^+(x)/f^{(t)}(x)$ over admissible $f$ on $n$ elements and $x\in[0,1]^n$ with $f^{(t)}(x)>0$. It measures how much is lost, in the worst case, if a law with prescribed marginals must be replaced by a $t$-wise independent one. Adding elements of marginal zero shows that $G_t(n)$ is nondecreasing in $n$, and it is clearly nondecreasing in $t$.
+
+For $t\ge n$ the only competitor in the denominator is the product law, and we obtain the correlation gap of Agrawal, Ding, Saberi and Ye \cite{adsy}. Its largest value on $n$ elements is $1/c_n$, where
+\[
+ c_m=1-\Bigl(1-\frac1m\Bigr)^m ,
+\]
+see \cite{cvz,rn25}. These numbers increase to $e/(e-1)$, which is the constant of \cite{adsy,ccpv}. At the other end, Ramachandra and Natarajan introduced the case $t=2$ \cite{rn23,rn25}. They proved $G_2(3)=4/3$, conjectured $G_2(n)\le4/3$, and later disproved the conjecture for $n=5$ with the help of a language model \cite{rn26}. For four elements $G_2(4)=4/3$ \cite{r}, see also \cite{lm}. Ramachandra also proved that $G_t(n)\to e/(e-1)$ as $n\to\infty$, for each fixed $t\ge2$, and observed that for $5\le n<\infty$ the precise value of the pairwise gap remains unknown \cite{r}. In a companion manuscript we show that $G_2(5)=416/311$ \cite{five}. That proof uses about $15{,}000$ rational certificates, and it does not seem to extend to $n=6$.
+
+Here we consider $t\ge3$. We are not aware of earlier exact values for $3\le t<n$. It turns out that for $n$ not too large compared to $t$ the answer is a closed formula with a short proof. Put
+\begin{equation}\label{b}
+ b_t(n)=\sum_{j=0}^{t}(-1)^j\binom nj\frac1{n^j}.
+\end{equation}
+
+\begin{theorem}\label{main}
+Let $t$ be odd, let $n\ge2$, and suppose that
+\begin{equation}\label{star}
+ b_t(n)\ \ge\ \Bigl(1-\frac1{n-1}\Bigr)^{n-1}.
+\end{equation}
+Then
+\[
+ G_t(n)=\frac1{1-b_t(n)} .
+\]
+The supremum is attained by $f(S)=\min(|S|,1)$ and $x=(\frac1n,\dots,\frac1n)$. Moreover, for every law $P$ on $2^N$ there is one $t$-wise independent law $Q$ with the same marginals such that $\E_Qf\ge(1-b_t(n))\,\E_Pf$ for all admissible $f$ at once.
+\end{theorem}
+
+Condition (\ref{star}) is easy to understand. By Bonferroni's inequality $b_t(n)\le(1-\frac1n)^n$ for odd $t$, and the difference is at most $1/(t+1)!$, while the sequence $(1-\frac1n)^n$ has gaps of order $n^{-2}$. So (\ref{star}) holds as long as $n$ is at most of order $\sqrt{(t+1)!}$.
+
+\begin{proposition}\label{range}
+Condition (\ref{star}) holds if $t$ is odd, $n\ge4$ and $(t+1)!\ge\frac{27}4n^2$. For $n>t$ and $t=3,5,7,9$ it holds exactly for $4\le n\le5$, $6\le n\le19$, $8\le n\le104$ and $10\le n\le876$, respectively.
+\end{proposition}
+
+For $t=3$ the formula reads $3n^2/(2n^2+1)$. Some values are
+\begin{gather*}
+ G_3(4)=\tfrac{16}{11},\qquad G_3(5)=\tfrac{25}{17},\qquad G_5(6)=\tfrac{648}{431},\qquad G_5(7)=\tfrac{2401}{1585},\\
+ G_7(8)=\tfrac{262144}{172069},\qquad G_7(9)=\tfrac{531441}{347329}.
+\end{gather*}
+For even $t$ the monotonicity in $t$ gives $G_{t-1}(n)\le G_t(n)\le G_{t+1}(n)$. The largest interesting value of $t$ can be treated for both parities.
+
+\begin{theorem}\label{top}
+If $n\ge4$ is even, then
+\[
+ G_{n-1}(n)=\frac{n^n}{n^n-(n-1)^n+1}.
+\]
+If $n\ge3$ is odd, then $G_{n-1}(n)=1/(1-h_n)$, where
+\begin{equation}\label{hn}
+ h_n=(n-1)\,a\,\bigl[(1-a)^{n-1}-a^{n-1}\bigr]
+\end{equation}
+and $a$ is the unique root of $(1-a)^{n-2}(1-na)=n\,a^{n-1}$ in $(0,\frac1n)$. The supremum is attained by $f(S)=\min(|S|,1)$, at $x=(\frac1n,\dots,\frac1n)$ if $n$ is even, and at $x=(1-(n-1)a,\,a,\dots,a)$ if $n$ is odd.
+\end{theorem}
+
+So for odd $n$ the worst marginals are not all equal. For $n=3$ one finds $a=\frac14$, and recovers $G_2(3)=4/3$ with $x=(\frac12,\frac14,\frac14)$. For $n=5$ and $n=7$ one has $a=0.197085\ldots$ and $a=0.142838\ldots$, and
+\[
+ G_4(5)=1.484663\ldots,\qquad G_6(7)=1.514943\ldots.
+\]
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{rllllll}
+\toprule
+$n$ & $t=2$ & $t=3$ & $t=4$ & $t=5$ & $t=6$ & $t\ge n$\\
+\midrule
+3 & $\frac43=1.3333$ \cite{rn25} & & & & & $1.4211$\\[2pt]
+4 & $\frac43=1.3333$ \cite{lm,r} & $\frac{16}{11}=1.4545$ & & & & $1.4629$\\[2pt]
+5 & $\frac{416}{311}=1.3376$ \cite{five} & $\frac{25}{17}=1.4706$ & $1.4847$ & & & $1.4874$\\[2pt]
+6 & $\ge\frac{311}{230}$ \cite{five} & $\ge\frac{108}{73}$ & $\ge1.4846$ & $\frac{648}{431}=1.5035$ & & $1.5035$\\[2pt]
+7 & $\ge\frac{4536}{3343}$ \cite{five} & $\ge\frac{49}{33}$ & $\ge\frac{49}{33}$ & $\frac{2401}{1585}=1.5148$ & $1.5149$ & $1.5150$\\
+\bottomrule
+\end{tabular}
+\caption{Values of $G_t(n)$, rounded to four decimals. Lower bounds are rounded down. The last column is $1/c_n$. The lower bounds for $t=3$ come from $\min(|S|,1)$, and those for $t=4$ from monotonicity.}\label{tab}
+\end{table}
+
+The formula of Theorem~\ref{main} cannot hold for all $n$. For fixed odd $t$ the numbers $1/(1-b_t(n))$ stay below a constant smaller than $e/(e-1)$, while $G_t(n)\to e/(e-1)$ by \cite{r}. For $t=3$ we can say where it has failed at the latest.
+
+\begin{proposition}\label{fail}
+$G_3(12)\ge\frac{43904}{29353}$, $G_3(13)\ge\frac{2560}{1707}$ and $G_3(14)\ge\frac{13824}{9199}>\frac32$. Hence $G_3(n)>\frac{3n^2}{2n^2+1}$ for every $n\ge12$.
+\end{proposition}
+
+The case $6\le n\le11$ remains open for $t=3$. Our method gives the following bound there.
+
+\begin{proposition}\label{general}
+For all odd $t$ and all $n\ge2$,
+\[
+ G_t(n)\le\max\Bigl\{\frac1{1-b_t(n)},\ \frac1{c_{n-1}}\Bigr\}.
+\]
+\end{proposition}
+
+In particular $108/73\le G_3(6)\le3125/2101$, that is, $1.47945<G_3(6)<1.48739$. Since $b_t(n)=(1-\frac1n)^n$ for $t\ge n$, Theorem~\ref{main} contains the classical bound $1/c_n$ for mutual independence, with a proof that we have not seen elsewhere.
+
+\paragraph{Method.} As in \cite{five}, uncrossing and mixing reduce the problem to laws $P$ supported on antichains (Section~\ref{reduce}). If the antichain contains a set with at least two elements, then the product law already keeps the fraction $c_{n-1}$ of all expectations (Section~\ref{key}). The improvement from $c_n$ to $c_{n-1}$ comes from an element that is never needed as a representative. By (\ref{star}) this fraction is sufficient. There remain the laws that select a single element. For these an explicit $t$-wise independent law, obtained from the product law by truncating inclusion--exclusion, keeps the claimed fraction (Section~\ref{trunc}).
+
+\paragraph{Related work.} The laws under which $n$ events are $(n-1)$-wise independent were characterized by Natarajan, Ramachandra and Tan \cite{nrt}, who also gave sharp bounds on the probability that at least $k$ of the events occur, for given marginals. In the numbering of the arXiv version, their Corollary~15 gives the largest probability of the union for every vector of marginals, and their Example~17 the cases in which it is the Bonferroni bound. So for $f(S)=\min(|S|,1)$ the value $f^{(n-1)}(x)$ is known. Theorem~\ref{top} adds the maximization over the marginals and the proof that no admissible function does worse. We use the characterization in Section~\ref{topsec}. The largest probability that $t$-wise independent events all occur was studied in \cite{pyy,bekk,chen}. For pairwise independence sharp bounds for the union are in \cite{rn23}.
+
+The work closest to ours is by Gupta, Hu, Kehne and Levin \cite{ghkl}. They determine, up to $O(1/n)$, which fraction a contention resolution scheme for a single item can guarantee under \emph{every} $t$-wise independent law. For $f(S)=\min(|S|,1)$ this concerns the smallest probability of a union, for even $t$, whereas the correlation gap concerns the largest one, since here the law $Q$ may be chosen. The two questions share tools. For equal marginals and large $n$ the law of Lemma~\ref{law} is their symmetric law on sets of at most $t$ elements, and Lemma~\ref{T}(c) for even degree is \cite[Claim~A.7]{ghkl}, with the same proof. 
+
+For equal marginals the law of Lemma~\ref{law} is known for all $n$. An answer on MathOverflow \cite{mo} gives it for $1\le t\le n$ and every common marginal up to $1/(n-t+1)$, and notes that it attains Bonferroni bounds. For even $t$ the optimal law in \cite[Theorem~2.3]{bekk} is the same law for the complementary events. So it follows from known facts that $\min(|S|,1)$ with marginals $\frac1n$ has the gap $1/(1-b_t(n))$ for odd $t$, which is the lower bound in Theorem~\ref{main}. The statements that we did not find elsewhere are the upper bound, that is, that no other monotone submodular function and no other marginals are worse, the law for unequal marginals and general $t$ (for $t=n-1$ it follows from \cite{nrt}), and Lemma~\ref{keylemma}.
+
+\section{A lower bound for product laws}\label{key}
+
+An antichain is a family of subsets of $N$ none of which contains another.
+
+\begin{lemma}\label{keylemma}
+Let $P$ be a law whose support $\A=\{S:P(S)>0\}$ is an antichain that contains a set with at least two elements, and let $R$ be a random subset of $N$ that contains the elements independently, with the marginals $x_i$ of $P$. Then $\E f(R)\ge c_{n-1}\,\E_Pf$ for every admissible $f$.
+\end{lemma}
+\begin{proof}
+Let $p_S=P(S)>0$ for $S\in\A$. The empty set is not in $\A$. Order $N$ by the values $x_i$, with ties broken arbitrarily, and let $r(S)$ be the first element of $S\in\A$ in this order. Then $p_S\le x_{r(S)}$.
+
+\emph{Some element is not of the form $r(S)$.} Let $j$ be the last element in the union of all members of $\A$ with at least two elements. If $r(S)=j$ and $|S|\ge2$, then $S$ contains an element after $j$, which is impossible. If $S=\{j\}$, then $S$ is contained in another member of $\A$, which is also impossible.
+
+\emph{A random union.} Put $\xi_S=x_{r(S)}$ and choose a random subfamily $\B\subseteq\A$ that contains the sets $S$ independently, with
+\[
+ \Pro(S\notin\B)=(1-\xi_S)^{p_S/\xi_S}.
+\]
+Let $Z$ be the union of the members of $\B$. The function $\xi\mapsto(1-\xi)^{1/\xi}$ is nonincreasing on $(0,1]$ by Bernoulli's inequality. If $i\in S$ then $\xi_S\le x_i$. So for each $i$ with $x_i>0$
+\[
+ \Pro(i\notin Z)=\prod_{S\ni i}(1-\xi_S)^{p_S/\xi_S}\ \ge\ \prod_{S\ni i}(1-x_i)^{p_S/x_i}=1-x_i ,
+\]
+that is, $y_i:=\Pro(i\in Z)\le x_i$.
+
+\emph{$\E f(Z)\le\E f(R)$.} Let $F(y)$ be the expectation of $f$ at a random set that contains the elements independently with probabilities $y_i$. This multilinear extension is nondecreasing, and concave along nonnegative directions \cite{ccpv}. We show that $\E f(Z)\le F(y)$ by induction on $|\A|$, for all admissible $f$ and all probabilities $\pi_S=\Pro(S\in\B)$. Single out one set $S$ and let $Z'$ be the union of the other chosen sets, with probabilities $y'$. By induction, applied to $f$ and to $A\mapsto f(S\cup A)$,
+\[
+ \E f(Z)=(1-\pi_S)\,\E f(Z')+\pi_S\,\E f(S\cup Z')\le(1-\pi_S)F(y')+\pi_SF(y''),
+\]
+where $y''_i=1$ for $i\in S$ and $y''_i=y'_i$ otherwise. Since $y''\ge y'$ and $(1-\pi_S)y'+\pi_Sy''=y$, the right side is at most $F(y)$ by concavity. Finally $F(y)\le F(x)=\E f(R)$.
+
+\emph{Every subfamily is hit often enough.} Let $\U\subseteq\A$ and $q=\sum_{S\in\U}p_S$. For $i\in N$ let $P_i$ be the sum of $p_S$ over the $S\in\U$ with $r(S)=i$. Then $P_i\le x_i$, and $P_i=0$ for at least one $i$. By Bernoulli's inequality $(1-x_i)^{P_i/x_i}\le1-P_i$, so the inequality between the arithmetic and geometric means gives
+\[
+ \Pro(\B\cap\U=\emptyset)=\prod_{i:\,P_i>0}(1-x_i)^{P_i/x_i}\le\prod_{i:\,P_i>0}(1-P_i)\le\Bigl(1-\frac q{n-1}\Bigr)^{n-1}\le1-c_{n-1}\,q.
+\]
+The last step holds because the left side is a convex function of $q\in[0,1]$ and equality holds at $q=0$ and $q=1$.
+
+\emph{Conclusion.} By monotonicity $f(Z)\ge f(S)$ for every $S\in\B$. For $s\ge0$ apply the previous step to $\U=\{S\in\A:f(S)>s\}$. This gives $\Pro(f(Z)>s)\ge c_{n-1}P(f>s)$, and integration over $s$ gives $\E f(R)\ge\E f(Z)\ge c_{n-1}\,\E_Pf$.
+\end{proof}
+
+\section{Reduction to antichains}\label{reduce}
+
+Fix $t$, $n$ and $c\in[0,1]$. Call a law $P$ \emph{good} if some $t$-wise independent law $Q$ with the same marginals satisfies $\E_Qf\ge c\,\E_Pf$ for every admissible $f$. If every law is good and $c>0$, then $G_t(n)\le1/c$.
+
+\begin{lemma}\label{mix}
+If $P_0$ and $P_1$ are good and their marginals differ in at most one coordinate, then every convex combination of $P_0$ and $P_1$ is good.
+\end{lemma}
+\begin{proof}
+Take the same convex combination of $Q_0$ and $Q_1$. The marginals and the expectations are linear in the laws. For $|V|\le t$ at most one of the factors of $\prod_{i\in V}p_i$ varies along the segment, so this product is affine on it, and $Q$ is $t$-wise independent.
+\end{proof}
+
+\begin{lemma}\label{support}
+If every law supported on an antichain is good, then every law is good.
+\end{lemma}
+\begin{proof}
+Fix a law $P$. Among the laws $L$ with the marginals of $P$ such that $\E_Lf\ge\E_Pf$ for all admissible $f$, choose one that minimizes $\E_L|S|^2$. It exists by compactness, and if $L$ is good, so is $P$.
+
+Suppose that $S\subset T$ both have positive mass under $L$ and that $|T\setminus S|\ge2$. Pick $i\in T\setminus S$ and let $\varepsilon=\min(L(S),L(T))$. Move mass $\varepsilon$ from $S$ to $S\cup\{i\}$ and mass $\varepsilon$ from $T$ to $T\setminus\{i\}$. The marginals do not change. The two new sets have union $T$ and intersection $S$, so by submodularity no expectation $\E f$ decreases. But $\E|S|^2$ decreases by $2\varepsilon(|T|-|S|-1)>0$, a contradiction. Hence any two comparable sets in the support of $L$ differ in one element.
+
+We show by induction on the size of the support that every law with this last property is good. If the support is an antichain, this is the hypothesis. Otherwise it contains some $S$ and $S\cup\{i\}$. Move their joint mass to $S$ in one law and to $S\cup\{i\}$ in another. The given law is a convex combination of these two. Their supports are smaller and contained in the old one, so both are good by induction. Their marginals differ only at $i$, and Lemma~\ref{mix} applies.
+\end{proof}
+
+\section{The truncated law}\label{trunc}
+
+For real numbers $x_i$, a set $W\subseteq N$ and an integer $k$ put
+\[
+ T_k(W)=\sum_{V\subseteq W,\ |V|\le k}(-1)^{|V|}\prod_{i\in V}x_i ,
+\]
+so that $T_k(W)=0$ for $k<0$, and $T_t(N)=b_t(n)$ if all $x_i=\frac1n$. For $a\notin W$ we have
+\begin{equation}\label{rec}
+ T_k(W\cup\{a\})=T_k(W)-x_a\,T_{k-1}(W).
+\end{equation}
+
+\begin{lemma}\label{T}
+\begin{enumerate}
+\item[(a)] If $x\ge0$ and $\sum_{i\in W}x_i\le1$, then $T_k(W)\ge0$ for all $k$.
+\item[(b)] If $x\in[0,1]^N$, then $T_k(W)\le\prod_{i\in W}(1-x_i)$ for odd $k$, and the reverse inequality holds for even $k\ge0$.
+\item[(c)] If $x\ge0$, $\sum_{i\in N}x_i=1$ and $k\ge1$, then $T_k(N)\le b_k(n)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Write $\sigma(W)=\sum_{i\in W}x_i$. We show by induction on $|W|$ that $(1-\sigma(W))\,T_{k-1}(W)\le T_k(W)$ for all $k\ge0$. This implies $T_k(W)\ge0$, by induction on $k$. For $W=\emptyset$ it is clear. For $a\notin W$, relation (\ref{rec}) gives
+\begin{align*}
+ T_k(W\cup\{a\})-(1-\sigma(W)-x_a)\,T_{k-1}(W\cup\{a\})={}&T_k(W)-(1-\sigma(W))\,T_{k-1}(W)\\
+ &+x_a(1-\sigma(W)-x_a)\,T_{k-2}(W),
+\end{align*}
+and both terms on the right are nonnegative.
+
+(b) These are Bonferroni's inequalities for independent events. They follow from (\ref{rec}) by induction on $|W|$.
+
+(c) If $i\ne j$ and $W=N\setminus\{i,j\}$, then applying (\ref{rec}) twice gives
+\[
+ T_k(N)=T_k(W)-(x_i+x_j)\,T_{k-1}(W)+x_ix_j\,T_{k-2}(W).
+\]
+If $x_i<\frac1n<x_j$, replace $x_i$ by $\frac1n$ and $x_j$ by $x_i+x_j-\frac1n$. The sum $x_i+x_j$ does not change, $x_ix_j$ increases, and $T_{k-2}(W)\ge0$ by (a). So $T_k(N)$ does not decrease. After fewer than $n$ such steps all coordinates are equal to $\frac1n$.
+\end{proof}
+
+\begin{lemma}\label{law}
+Let $x\ge0$ with $\sum_{i\in N}x_i\le1$, and let $t\ge1$. Then
+\[
+ Q_t(S)=T_{t-|S|}(N\setminus S)\prod_{i\in S}x_i\qquad(S\subseteq N)
+\]
+defines a $t$-wise independent law with marginals $x$, and $Q_t(S\cap W=\emptyset)=T_t(W)$ for every $W\subseteq N$.
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{T}(a), $Q_t\ge0$. We claim that for disjoint $V,W\subseteq N$
+\[
+ Q_t(V\subseteq S,\ S\cap W=\emptyset)=T_{t-|V|}(W)\prod_{i\in V}x_i .
+\]
+If $V\cup W=N$ this is the definition. Otherwise take $a\notin V\cup W$ and distinguish whether $a\in S$. By induction on $|N\setminus(V\cup W)|$ the probability is
+\[
+ \Bigl[x_a\,T_{t-|V|-1}(W)+T_{t-|V|}(W\cup\{a\})\Bigr]\prod_{i\in V}x_i,
+\]
+and (\ref{rec}) proves the claim. For $W=\emptyset$ and $|V|\le t$ the right side is $\prod_{i\in V}x_i$. With $V=\emptyset$ this shows that $Q_t$ is a law, and for the other $V$ that it is $t$-wise independent with marginals $x$. The last statement is the case $V=\emptyset$.
+\end{proof}
+
+The support of $Q_t$ consists of sets with at most $t$ elements. For $t\ge n$ it is the product law.
+
+\begin{proof}[Proof of Theorem~\ref{main} and Proposition~\ref{general}]
+Let $t$ be odd and put $c=\min(1-b_t(n),\,c_{n-1})$. By Lemma~\ref{T}(b) we have $b_t(n)\le(1-\frac1n)^n<1$, so $c>0$. We show that every law $P$ is good for this $c$. This gives Proposition~\ref{general}, and under (\ref{star}) also the upper bound and the last statement of Theorem~\ref{main}, because then $c=1-b_t(n)$.
+
+By Lemma~\ref{support} we may assume that the support of $P$ is an antichain. If it contains a set with at least two elements, Lemma~\ref{keylemma} shows that the product law with the marginals of $P$ can serve as $Q$. If it contains the empty set, then $P$ is the unit mass at $\emptyset$, and $Q=P$. In the remaining case $P$ selects exactly one element, $i$ with probability $x_i$, where $\sum_ix_i=1$. Let $Q=Q_t$ be the law of Lemma~\ref{law}. For $U\subseteq N$ and $q=\sum_{i\in U}x_i$ we claim that
+\begin{equation}\label{hitU}
+ Q(S\cap U\ne\emptyset)\ge c\,q .
+\end{equation}
+For $U=N$ the left side is $1-T_t(N)\ge1-b_t(n)$ by Lemma~\ref{T}(c), and $q=1$. For $U\ne N$ it is $1-T_t(U)\ge1-\prod_{i\in U}(1-x_i)$ by Lemma~\ref{T}(b), and as in the proof of Lemma~\ref{keylemma} this is at least $1-(1-\frac q{n-1})^{n-1}\ge c_{n-1}q$. Now let $f$ be admissible and $s\ge0$. If $S$ meets $U=\{i:f(\{i\})>s\}$, then $f(S)>s$. So (\ref{hitU}) gives $Q(f>s)\ge c\,P(f>s)$, and integration over $s$ gives $\E_Qf\ge c\,\E_Pf$.
+
+For the lower bound in Theorem~\ref{main} let $f(S)=\min(|S|,1)$ and let all $x_i=\frac1n$. Selecting one element uniformly shows that $f^+(x)=1$. Let $Q$ be any $t$-wise independent law with marginals $x$. By Lemma~\ref{T}(b) for the vector $(1,\dots,1)$, every set $S$ satisfies
+\[
+ \one_{S=\emptyset}\ \ge\sum_{V\subseteq S,\ |V|\le t}(-1)^{|V|} .
+\]
+Taking expectations gives $Q(\emptyset)\ge b_t(n)$. So $\E_Qf=1-Q(\emptyset)\le1-b_t(n)$, and equality holds for $Q_t$. Hence $f^{(t)}(x)=1-b_t(n)$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{range}]
+Let $a_m=(1-\frac1m)^m$. For $n>t$ the difference $a_n-b_t(n)=\sum_{j>t}(-1)^j\binom njn^{-j}$ is an alternating sum with decreasing terms, so it is at most $\binom n{t+1}n^{-t-1}\le1/(t+1)!$. For $n\le t$ it is zero. On the other hand
+\[
+ \ln\frac{a_n}{a_{n-1}}=\sum_{k\ge2}\frac1k\Bigl(\frac1{(n-1)^{k-1}}-\frac1{n^{k-1}}\Bigr)\ge\frac1{2n(n-1)}\ge\frac1{2n^2},
+\]
+and $a_{n-1}\ge a_3=\frac8{27}$ for $n\ge4$. So $a_n-a_{n-1}\ge\frac4{27n^2}\ge1/(t+1)!$, which proves (\ref{star}).
+
+For the exact ranges we show that $a_n-b_t(n)$ is nondecreasing in $n$ and that $a_n-a_{n-1}$ is decreasing. So for each $t$ condition (\ref{star}), that is, $a_n-a_{n-1}\ge a_n-b_t(n)$, holds up to some $n$ and fails from then on.
+
+For $x\ge0$ with $\sum_ix_i=1$ put $D(x)=\prod_{i\in N}(1-x_i)-T_t(N)$. By the two-step formula in the proof of Lemma~\ref{T}(c), a change of $x_i$ and $x_j$ that keeps their sum changes $D$ by the change of $x_ix_j$ times $\prod_{l\in W}(1-x_l)-T_{t-2}(W)$, where $W=N\setminus\{i,j\}$. This factor is nonnegative by Lemma~\ref{T}(b), as $t-2$ is odd, with $T_{-1}=0$ for $t=1$. So the steps in that proof do not decrease $D$. Start from the vector with $n$ coordinates $\frac1n$ and one coordinate $0$, and end at the constant vector of length $n+1$. This gives $a_n-b_t(n)\le a_{n+1}-b_t(n+1)$.
+
+Let $A(y)=(1-\frac1y)^y$ for $y>1$ and $L=\ln A$. Then
+\[
+ L'(y)=\ln\Bigl(1-\frac1y\Bigr)+\frac1{y-1},\qquad 0<L'(y)\le\frac1{y(y-1)},\qquad L''(y)=-\frac1{y(y-1)^2}.
+\]
+Hence $A''\le A\,\bigl(\frac1{y^2(y-1)^2}-\frac1{y(y-1)^2}\bigr)<0$. So $A$ is strictly concave, also on $[1,\infty)$ with $A(1)=0$, its limit at $1$. So $a_n-a_{n-1}$ decreases for $n\ge2$.
+
+It remains to compare the two sides of (\ref{star}) at the end of each range and at the next integer. In exact arithmetic (\ref{star}) holds for $(t,n)=(3,5)$, $(5,19)$, $(7,104)$, $(9,876)$ and fails for $(3,6)$, $(5,20)$, $(7,105)$, $(9,877)$.
+\end{proof}
+
+\section{\texorpdfstring{Events that are $(n-1)$-wise independent}{Events that are (n-1)-wise independent}}\label{topsec}
+
+\begin{proof}[Proof of Theorem~\ref{top}]
+Let $x\in[0,1]^N$ and let $m(S)=\prod_{i\in S}x_i\prod_{i\notin S}(1-x_i)$ be the product law. If $Q$ is $(n-1)$-wise independent with marginals $x$, then $d=Q-m$ satisfies $\sum_{S\supseteq V}d(S)=0$ for all $V\ne N$, and M\"obius inversion gives $d(S)=(-1)^{|S|}\theta$ for some real $\theta$. This is the characterization of \cite{nrt}. Conversely, all these $Q$ are $(n-1)$-wise independent laws with marginals $x$, provided they are nonnegative. So the smallest possible value of $Q(\emptyset)$ is
+\begin{equation}\label{beta}
+ \beta(x)=m(\emptyset)-\min_{|S|\text{ even}}m(S).
+\end{equation}
+Equivalently, $1-\beta(x)$ is the largest probability of the union, which is computed in \cite[Corollary~15]{nrt}. For $U\ne N$ the events $i\in S$ $(i\in U)$ are mutually independent under $Q$, so $Q(S\cap U=\emptyset)=\prod_{i\in U}(1-x_i)$.
+
+Let $\beta_n$ be the maximum of $\beta(x)$ over $x\ge0$ with $\sum_ix_i=1$. We show that $G_{n-1}(n)=1/(1-\beta_n)$ if
+\begin{equation}\label{star2}
+ \beta_n\ge a_{n-1}=\Bigl(1-\frac1{n-1}\Bigr)^{n-1}.
+\end{equation}
+The proof of Theorem~\ref{main} applies with $c=1-\beta_n\le c_{n-1}$. For laws that select exactly one element we now take for $Q$ an $(n-1)$-wise independent law with $Q(\emptyset)=\beta(x)$. Then (\ref{hitU}) holds for $U=N$ by the definition of $\beta_n$, and for $U\ne N$ as before. For the lower bound take $f(S)=\min(|S|,1)$ and a point $x$ with $\beta(x)=\beta_n$. Then $f^+(x)=1$ and $f^{(n-1)}(x)=1-\beta_n$.
+
+It remains to compute $\beta_n$. We use a simple remark. Let $x\ge0$ with $\sum_ix_i=1$ and let $R\subseteq N$ with $|R|\ne1$. Then
+\begin{equation}\label{flip}
+ \prod_{i\in R}x_i\le\prod_{i\in R}(1-x_i).
+\end{equation}
+This is clear if all $x_i\le\frac12$. If $x_k>\frac12$ for some $k\in R$, choose another $l\in R$. Since $x_k+x_l\le1$, we have $x_kx_l\le(1-x_k)(1-x_l)$, and the other coordinates are smaller than $\frac12$.
+
+\emph{Smoothing.} Let $E\subseteq N$ with $|E|=m\ge2$ even, and let $a$ be the mean of the $x_i$ with $i\in E$. Then
+\begin{equation}\label{smooth}
+ \prod_{i\in E}(1-x_i)-\prod_{i\in E}x_i\le(1-a)^m-a^m .
+\end{equation}
+Indeed, for $i\ne j$ in $E$ let $A$ and $B$ be the products of $1-x_l$ and of $x_l$ over the other $l\in E$. The left side is $(1-x_i-x_j)A+x_ix_j(A-B)$, and $A\ge B$ by (\ref{flip}), since $m-2\ne1$. So, as in the proof of Lemma~\ref{T}(c), we can move the coordinates to $a$ one after the other without decreasing the left side.
+
+\emph{Even $n$.} If $|S|$ is even, then $|N\setminus S|\ne1$, and (\ref{flip}) for $R=N\setminus S$ gives $m(S)\ge m(N)$. So the minimum in (\ref{beta}) is attained at $S=N$, and (\ref{smooth}) with $E=N$ gives $\beta_n=a_n-n^{-n}$. Condition (\ref{star2}) holds because $a_n-a_{n-1}\ge\frac4{27n^2}\ge n^{-n}$ for $n\ge4$.
+
+\emph{Odd $n$.} If $|S|$ is even, choose $j\notin S$. Then (\ref{flip}) for $R=N\setminus(S\cup\{j\})$ gives $m(S)\ge m(N\setminus\{j\})$. Hence
+\[
+ \beta(x)=\max_{j}\ (1-x_j)\Bigl[\prod_{i\ne j}(1-x_i)-\prod_{i\ne j}x_i\Bigr].
+\]
+By (\ref{smooth}) with $E=N\setminus\{j\}$ the term with index $j$ is at most $H(a)$, where $a=(1-x_j)/(n-1)$ and
+\[
+ H(a)=(n-1)\,a\,\bigl[(1-a)^{n-1}-a^{n-1}\bigr],\qquad 0\le a\le1 .
+\]
+For $x=(1-(n-1)a,a,\dots,a)$ with $0\le a\le\frac1{n-1}$ the term with $j=1$ is equal to $H(a)$. So $\beta_n$ is the maximum of $H$ on $[0,\frac1{n-1}]$. We have
+\[
+ \frac{H'(a)}{n-1}=(1-a)^{n-2}(1-na)-n\,a^{n-1}.
+\]
+On $[0,\frac1n]$ the first term decreases from $1$ to $0$ and the second increases from $0$. For $a>\frac1n$ the derivative is negative. So $H$ has a unique maximum on $[0,1]$, at the root described in the theorem, and $\beta_n=h_n$. For $n=3$ we have $H(a)=2a(1-2a)$, so $a=\frac14$ and $h_3=\frac14=a_2$. For $n\ge5$ we have $h_n\ge H(\frac1n)=a_n-(n-1)n^{-n}$ and $(n-1)n^{-n}\le\frac4{27n^2}\le a_n-a_{n-1}$. So (\ref{star2}) holds.
+\end{proof}
+
+\section{Larger ground sets}\label{larger}
+
+\begin{proof}[Proof of Proposition~\ref{fail}]
+Let the ground set consist of $m_1$ single elements and $m_2$ pairs, so $n=m_1+2m_2$. For a set $S$ let $s$ be the number of single elements in $S$, and let $z_1,\dots,z_{m_2}\in\{0,1,2\}$ be the numbers of elements of $S$ in the pairs. Put
+\begin{equation}\label{fpairs}
+ f(S)=1-\one_{s=0}\prod_{r=1}^{m_2}\Bigl(1-\frac{z_r}2\Bigr).
+\end{equation}
+If we choose one element from each pair, independently and uniformly, $f(S)$ is the probability that $S$ contains a single element or a chosen one. So $f$ is an average of admissible functions. Let the single elements have marginal $\alpha$ and the elements of pairs marginal $\beta$, with $m_1\alpha+m_2\beta=1$. The law that selects one single element or one whole pair shows that $f^+(x)=1$.
+
+Let $e_i$ be the $i$-th elementary symmetric polynomial of $z_1,\dots,z_{m_2}$, let $w$ be the number of $r$ with $z_r=2$, and put
+\begin{equation}\label{Hdual}
+\begin{split}
+ H={}&s-\tfrac78\tbinom s2+\tfrac58\tbinom s3+\tfrac12e_1-\tfrac14e_2+\tfrac18e_3\\
+ &-\tfrac{15}{32}\,s\,e_1+\tfrac3{16}\,s\,e_2+\tfrac5{16}\tbinom s2e_1+\tfrac1{16}\,s\,w .
+\end{split}
+\end{equation}
+In terms of the indicators of the $n$ elements, $H$ is a polynomial of degree three. So $\E_QH$ is the same for all $3$-wise independent laws $Q$ with marginals $x$, and it is computed by replacing $\binom si$, $e_i$ and $w$ by $\binom{m_1}i\alpha^i$, $\binom{m_2}i(2\beta)^i$ and $m_2\beta^2$. If $s=0$, then $H\ge f$ is a Bonferroni inequality, by Lemma~\ref{T}(b) for the numbers $z_r/2$. If $1\le s\le6$ and $m_2\le4$, then $H\ge1$. This is a check of $90$ cases. Therefore $f^{(3)}(x)\le\E H$ if $m_1\le6$ and $m_2\le4$. The following choices prove the three bounds.
+\begin{center}\small
+\begin{tabular}{cccccc}
+\toprule
+$n$ & $(m_1,m_2)$ & $(\alpha,\beta)$ & $1/\E H$ & & $3n^2/(2n^2+1)$\\
+\midrule
+12 & $(4,4)$ & $(\frac3{28},\frac17)$ & $43904/29353$ & $1.49572$ & $1.49481$\\[2pt]
+13 & $(5,4)$ & $(\frac1{10},\frac18)$ & $2560/1707$ & $1.49971$ & $1.49558$\\[2pt]
+14 & $(6,4)$ & $(\frac1{12},\frac18)$ & $13824/9199$ & $1.50277$ & $1.49618$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For $n\ge14$ we have $G_3(n)\ge G_3(14)>\frac32>3n^2/(2n^2+1)$.
+\end{proof}
+
+The coefficients of $H$ were found by linear programming. The inequality $H\ge f$ and the three values of $\E H$ were checked with fractions.
+
+\section{The formal proof and the computations}\label{formal}
+
+Theorems~\ref{main} and \ref{top} and Proposition~\ref{general} are formalized in Lean~4 \cite{lean} (version 4.27.0) with Mathlib, for an arbitrary finite ground set~$\iota$. The only omission is the known case $n=3$ of Theorem~\ref{top}. The proof follows Sections~\ref{key} to \ref{topsec}, including the compactness argument in Lemma~\ref{support}. To know what has been proved, one only has to read the definitions in the file \texttt{Defs.lean} and the statements of the theorems in Table~\ref{corr}. They depend only on the three standard axioms of Lean (propositional extensionality, choice and quotient soundness).
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lp{0.60\linewidth}}
+\toprule
+Name in Lean & Meaning\\
+\midrule
+\texttt{IsLaw P} & $P(S)\ge0$ for all $S\subseteq\iota$, and $\sum_SP(S)=1$\\
+\texttt{expect P f} & $\sum_SP(S)f(S)$\\
+\texttt{marginal P i} & $\sum_{S\ni i}P(S)$\\
+\texttt{TwiseIndep t P} & $\sum_{S\supseteq V}P(S)=\prod_{i\in V}p_i$ for all $V$ with $|V|\le t$\\
+\texttt{Admissible f} & $f\ge0$, $f$ monotone, $f(S\cup T)+f(S\cap T)\le f(S)+f(T)$\\
+\texttt{concaveClosure f x} & $f^+(x)$, as a supremum\\
+\texttt{limitedClosure t f x} & $f^{(t)}(x)$, as a supremum\\
+\texttt{ratios t $\iota$} & the set of all $f^+(x)/f^{(t)}(x)$ with $f$ admissible, $x\in[0,1]^\iota$, $f^{(t)}(x)>0$\\
+\texttt{b t n} & $b_t(n)$, as in (\ref{b})\\
+\midrule
+\texttt{replace\_law} & Theorem~\ref{main}, last statement\\
+\texttt{gap\_odd} & Theorem~\ref{main}: the greatest element of \texttt{ratios t $\iota$} is $1/(1-b_t(n))$\\
+\texttt{gap\_le} & Proposition~\ref{general}\\
+\texttt{gap\_top\_even} & Theorem~\ref{top} for even $n\ge4$\\
+\texttt{gap\_top\_odd} & Theorem~\ref{top} for odd $n\ge5$, with $k=n-2$ and $a$ given as a root\\
+\texttt{three\_four}, \texttt{three\_five} & $G_3(4)=16/11$ and $G_3(5)=25/17$\\
+\texttt{five\_range} & $G_5(n)=1/(1-b_5(n))$ for $6\le n\le19$\\
+\bottomrule
+\end{tabular}
+\caption{Definitions and theorems of the formal statement.}\label{corr}
+\end{table}
+
+Propositions~\ref{range} and \ref{fail} are not formalized. A program in the Python standard library, independent of the Lean files, checks the following in exact arithmetic: the properties of the law $Q_t$ of Lemma~\ref{law} for $n\le7$ and many vectors $x$; the ranges in Proposition~\ref{range}; formula (\ref{beta}) and the maxima in Theorem~\ref{top} for $n\le8$ against random marginals; the inequality $H\ge f$ and the three values in the proof of Proposition~\ref{fail}; and Lemma~\ref{keylemma} for about $2{,}400$ random laws and coverage functions. Altered copies of the law and of the formal statements are rejected, as they should be. None of this is needed for the proofs, except the finite comparisons in the proofs of Propositions~\ref{range} and \ref{fail}.
+
+\section{Questions}\label{open}
+
+A numerical search over functions and marginals for $t=3$ and $n=6$ found nothing above the value $108/73$ of $\min(|S|,1)$. Among coverage functions of blocks, evaluated at block-symmetric marginals, this function was also the best that we found for $7\le n\le11$.
+
+\begin{question}
+Is $G_3(n)=\dfrac{3n^2}{2n^2+1}$ for $6\le n\le11$?
+\end{question}
+
+For $t=2$ the function $\min(|S|,1)$ is optimal only for $n\le4$, since its gap never exceeds $4/3$ \cite{rn23}. For odd $t\ge3$ let $n^*(t)$ be the largest $n$ for which it is optimal, that is, for which $G_t(n)$ is attained by it. This number is finite, because its gap stays below a constant smaller than $e/(e-1)$. Theorem~\ref{main} shows that $n^*(t)$ is at least of order $\sqrt{(t+1)!}$.
+
+Proposition~\ref{fail} implies that $n^*(3)\le11$, because for every odd $t$ and every $n\ge2$ the gap of $f=\min(|S|,1)$ over all marginals $x$ is $1/(1-b_t(n))$. To see this let $\sigma=\sum_ix_i>0$, so that $f^+(x)=\min(\sigma,1)$: place consecutive arcs of lengths $x_1,\dots,x_n$ on a circle of length $1$ and select the $i$ whose arcs contain a uniform point. If $\sigma=1$, the law of Lemma~\ref{law} gives $f$ the value $1-T_t(N)\ge1-b_t(n)$ by Lemma~\ref{T}(c). If $\sigma<1$, take this law for $x/\sigma$ and keep each selected element independently with probability $\sigma$. The result is $t$-wise independent with marginals $x$, and its value is at least $\sigma(1-b_t(n))$. If $\sigma>1$, take this law for some $y\le x$ with $\sum_iy_i=1$ and add each element independently with the probability that raises its marginal to $x_i$. At equal marginals $\frac1n$ the bound is attained, by the proof of the lower bound in Theorem~\ref{main}, which does not use (\ref{star}).
+
+\begin{question}
+What is the order of $n^*(t)$? Is condition (\ref{star}) close to necessary?
+\end{question}
+
+\begin{question}
+What is $G_t(n)$ for even $t<n-1$? For $t=4$ and $n=6$ the best marginals for $\min(|S|,1)$ are again not all equal. The best that we found numerically have one larger coordinate, $x\approx(0.194,0.161,\dots,0.161)$, with gap $1.4971$, compared to $1.4965$ at equal marginals.
+\end{question}
+
+\section*{Code and data}
+
+The Lean files and the program are in the repository \url{https://github.com/Jehu-Lara/limited-independence-gaps}, in the folders \texttt{lean} and \texttt{check}.
+
+\section*{Use of artificial intelligence}
+
+The mathematics, the programs, the formal proof and the text of this paper were produced by Anthropic Claude Opus~5.6 between 23 and 25 December 2026, under the direction of Jehu Lara, who is responsible for its release. OpenAI GPT-6.3 Astra read version 1.3 and a draft of this version and was asked to look for errors. It found no false theorem or proposition. It found wrong sentences in the abstract and several gaps of detail, which are corrected here, and it proposed the present proof of the exact ranges in Proposition~\ref{range} and the argument for $n^*(3)\le11$ in Section~\ref{open}. No person has checked the arguments line by line. The numerical statements of Section~\ref{open} are not proved.
+
+\begin{thebibliography}{99}\small
+\bibitem{adsy} S. Agrawal, Y. Ding, A. Saberi and Y. Ye, Price of correlations in stochastic optimization, \emph{Operations Research} \textbf{60} (2012), no.~1, 150--162. \href{https://doi.org/10.1287/opre.1110.1011}{doi:10.1287/opre.1110.1011}
+\bibitem{bekk} D. Berend, P. A. Ernst, A. Kontorovich and R. Kumar, Exact expressions for the maximal probability that all $k$-wise independent bits are $1$, \emph{Journal of Theoretical Probability} \textbf{39} (2026), 58. \href{https://doi.org/10.1007/s10959-026-01487-4}{doi:10.1007/s10959-026-01487-4}, \href{https://arxiv.org/abs/2407.18688}{arXiv:2407.18688} (we use its numbering)
+\bibitem{ccpv} G. Calinescu, C. Chekuri, M. P\'al and J. Vondr\'ak, Maximizing a monotone submodular function subject to a matroid constraint, \emph{SIAM Journal on Computing} \textbf{40} (2011), no.~6, 1740--1766. \href{https://doi.org/10.1137/080733991}{doi:10.1137/080733991}
+\bibitem{chen} S. Chen, The all-ones probability under limited independence, preprint, 2026. \href{https://hexagonmath.org/2612.04923v1}{hexagon:2612.04923v1}
+\bibitem{cvz} C. Chekuri, J. Vondr\'ak and R. Zenklusen, Submodular function maximization via the multilinear relaxation and contention resolution schemes, \emph{SIAM Journal on Computing} \textbf{43} (2014), no.~6, 1831--1879. \href{https://doi.org/10.1137/110839655}{doi:10.1137/110839655}
+\bibitem{ghkl} A. Gupta, J. Hu, G. Kehne and R. Levin, Pairwise-independent contention resolution, \emph{Mathematical Programming} \textbf{216} (2026), 295--338. \href{https://doi.org/10.1007/s10107-025-02253-w}{doi:10.1007/s10107-025-02253-w}, \href{https://arxiv.org/abs/2406.15876}{arXiv:2406.15876}
+\bibitem{lean} L. de Moura and S. Ullrich, The Lean 4 theorem prover and programming language, in \emph{Automated Deduction -- CADE 28}, Lecture Notes in Computer Science 12699, Springer, 2021, 625--635. \href{https://doi.org/10.1007/978-3-030-79876-5_37}{doi:10.1007/978-3-030-79876-5\_37}
+\bibitem{lm} M. Laval-Mullen, Proof of the four-element pairwise-independent correlation gap, manuscript, July 2026. \href{https://github.com/max-lavalmullen/four-element-correlation-gap}{github.com/max-lavalmullen/four-element-correlation-gap}
+\bibitem{mo} esg (user name), answer to ``Probability of getting exactly one head and $k$-wise independence'', MathOverflow, 4 November 2020. \href{https://mathoverflow.net/a/375646}{mathoverflow.net/a/375646}
+\bibitem{nrt} K. Natarajan, A. K. Ramachandra and C. Tan, Probability bounds for $n$ random events under $(n-1)$-wise independence, \emph{Operations Research Letters} \textbf{51} (2023), no.~1, 116--122. \href{https://doi.org/10.1016/j.orl.2023.01.004}{doi:10.1016/j.orl.2023.01.004}, \href{https://arxiv.org/abs/2211.01596}{arXiv:2211.01596}
+\bibitem{pyy} R. Peled, A. Yadin and A. Yehudayoff, The maximal probability that $k$-wise independent bits are all $1$, \emph{Random Structures \& Algorithms} \textbf{38} (2011), no.~4, 502--525. \href{https://doi.org/10.1002/rsa.20329}{doi:10.1002/rsa.20329}
+\bibitem{r} A. Ramachandra, Dimension dependent correlation gap bounds under restricted independence, preprint, 2026. \href{https://arxiv.org/abs/2609.02659}{arXiv:2609.02659}
+\bibitem{rn23} A. Ramachandra and K. Natarajan, Tight probability bounds with pairwise independence, \emph{SIAM Journal on Discrete Mathematics} \textbf{37} (2023), no.~2, 516--555. \href{https://doi.org/10.1137/21M1408294}{doi:10.1137/21M1408294}
+\bibitem{rn25} A. Ramachandra and K. Natarajan, Pairwise independent correlation gap, \emph{Operations Research Letters} \textbf{60} (2025), 107255. \href{https://doi.org/10.1016/j.orl.2025.107255}{doi:10.1016/j.orl.2025.107255}
+\bibitem{rn26} A. Ramachandra and K. Natarajan, Counterexample to a conjecture on the pairwise independent correlation gap using AI, \emph{Operations Research Letters} \textbf{70} (2027), 107538. \href{https://doi.org/10.1016/j.orl.2026.107538}{doi:10.1016/j.orl.2026.107538}
+\bibitem{five} Reperta Laboratory and J. Lara, The pairwise independent correlation gap for five elements, version 2.1, December 2026. \href{https://hexagonmath.org/2612.06735v1}{hexagon:2612.06735v1}, \href{https://github.com/Jehu-Lara/pairwise-gap-five}{github.com/Jehu-Lara/pairwise-gap-five}
+\end{thebibliography}
+\end{document}

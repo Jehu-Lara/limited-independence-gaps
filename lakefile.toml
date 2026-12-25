@@ -1,0 +1,13 @@
+name = "limited_independence_gaps"
+version = "1.4.0"
+defaultTargets = ["LimitedGap"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.27.0"
+
+[[lean_lib]]
+name = "LimitedGap"
+srcDir = "lean"
+roots = ["Base", "Defs", "Ext", "Trunc", "Key", "Main", "Final", "Top"]
